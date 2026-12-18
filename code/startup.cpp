@@ -586,9 +586,10 @@ int main(int argc, char ** supplied_argv)
 
 #if defined(_WIN32)
 	ProgramInstance = instance;
-#endif
-
 	Debug_Init();
+#else
+	Debug_Init(argc, const_cast<char const * *>(supplied_argv));
+#endif
 
 	// Handed over now because the exception path may not ask the logger for anything: the
 	// thread that crashed may be the one holding the logger's lock.
@@ -664,7 +665,7 @@ int main(int argc, char ** supplied_argv)
 #endif
 
 	bool const directories = parsed && Headless::Check_Request()
-		&& (Headless::Is_Active() || Spawner_Is_Requested() || Create_Unnamed_Data_Directory())
+		&& (Headless::Is_Active() || Launch::Is_Game_Requested() || Create_Unnamed_Data_Directory())
 		&& Apply_Game_Directories();
 	if (directories) {
 
@@ -855,7 +856,7 @@ int main(int argc, char ** supplied_argv)
 		DebugString("Main_Game\n");
 
 		bool play = true;
-		if (!Headless::Is_Active() && !Spawner_Is_Requested() && !Content_Data_Present()) {
+		if (!Launch::Replaces_Menu() && !Content_Data_Present()) {
 			UIInstallResult const install = UI_Install_Dialog();
 			play = install != UI_INSTALL_QUIT && install != UI_INSTALL_RESTART;
 			if (install == UI_INSTALL_RESTART) {

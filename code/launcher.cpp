@@ -37,7 +37,8 @@
 #include <string>
 #include <system_error>
 #include <variant>
-#include <windows.h>
+
+#include "win.h"
 
 
 namespace {

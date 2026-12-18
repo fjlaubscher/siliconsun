@@ -159,6 +159,9 @@ if(APPLE)
 		"${CMAKE_CURRENT_SOURCE_DIR}/contentnet_darwin.mm"
 	)
 	target_link_libraries(OpenTS PRIVATE "-framework MediaPlayer" "-framework Foundation" "-framework AppKit")
+
+	# The debug log reads the app bundle's Info.plist with libxml2.
+	target_link_libraries(OpenTS PRIVATE xml2)
 endif()
 
 target_compile_options(OpenTS PRIVATE ${OPENTS_COMPILE_OPTIONS})

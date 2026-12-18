@@ -30,6 +30,9 @@
 #ifdef __APPLE__
 // For parsing .plist files.
 #include <libxml/parser.h>
+
+// The platform shim, for the error text Last_Error_Text returns.
+#include "win.h"
 #endif
 
 #include <atomic>
@@ -1482,7 +1485,8 @@ void __cdecl DebugStringNoPrefix(char const * fmt, ...)
 }
 
 
-#ifdef _WIN32
+// Apple Clang builds the engine through the platform shim, which formats the code the same way.
+#if defined(_WIN32) || defined(__APPLE__)
 
 /// <summary>
 /// Returns the system message text for a Win32 error code, in a buffer owned by the calling

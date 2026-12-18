@@ -38,6 +38,9 @@ char const * Last_Error_Text(unsigned long error);
 #define _Printf_format_string_
 #define __cdecl
 
+// The text for an error code, which the platform shim formats.
+char const * Last_Error_Text(unsigned long error);
+
 #endif
 
 #if defined(__GNUC__)

@@ -6,9 +6,13 @@
 #define OPENTS_MUSL_MATH_H
 
 #include "features.h"
-#include <emmintrin.h>
 #include <float.h>
 #include <stdint.h>
+
+#if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
+#include <emmintrin.h>
+#define OPENTS_MUSL_HAVE_SSE2 1
+#endif
 
 /*
  * Every operation rounds to its own type. The Win32 build still uses x87 instructions for some
@@ -42,6 +46,10 @@ double scalbn(double, int);
 double fabs(double);
 
 /* The square root instruction rounds correctly, so it agrees on every processor. */
+#if defined(OPENTS_MUSL_HAVE_SSE2)
 static __inline double sqrt(double x) { return _mm_cvtsd_f64(_mm_sqrt_sd(_mm_set_sd(x), _mm_set_sd(x))); }
+#else
+static __inline double sqrt(double x) { return __builtin_sqrt(x); }
+#endif
 
 #endif
