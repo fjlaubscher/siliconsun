@@ -151,7 +151,7 @@ std::string Machine_Refusal(Launch::Message::Play const & request)
 TEST_CASE("the option table is in ascending key order and names each key once")
 {
 	auto const table = Launch::Game::Option_Table();
-	REQUIRE(table.size() == 26);
+	REQUIRE(table.size() == 27);
 	for (std::size_t index = 1; index < table.size(); index++) {
 		CHECK_MESSAGE(std::string(table[index - 1].Key) < std::string(table[index].Key), table[index].Key);
 	}
@@ -427,7 +427,7 @@ TEST_CASE("an accepted launch encodes to the same bytes whatever order its optio
 
 	// Every option that applies is written, defaults included, in ascending key order.
 	Launch::Message::Game const written = Accepted(forward).To_Message();
-	CHECK(written.Options.size() == 23);
+	CHECK(written.Options.size() == 24);
 	for (std::size_t index = 1; index < written.Options.size(); index++) {
 		CHECK(written.Options[index - 1].Key < written.Options[index].Key);
 	}
