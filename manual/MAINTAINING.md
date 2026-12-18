@@ -147,25 +147,6 @@ Different cores never match, so 0.2.1 refuses 0.2.0 saves and games, and 0.3.0
 development snapshots refuse both. See
 [Compatibility boundaries](../CONTRIBUTING.md#compatibility-boundaries).
 
-### Release branches
-
-A minor version is stabilized on `release/<major>.<minor>`, cut from main. The
-branch's registry keeps the version as `development`. Main lists it as the
-`candidate` and opens the next minor version as `development`.
-
-- Fixes for the candidate land on the release branch, directly or through a
-  pull request into it, and reach main by merging the branch with a merge
-  commit. Never squash or rebase that merge.
-- The release branch owns the candidate's change records. On main they change
-  only through a merge of the branch.
-- New features wait for the next version on main.
-- Never merge main, or a branch based on main, into a release branch. The
-  release branch would take main's version, the check would not catch it, and
-  the next tag's preflight would refuse the release.
-- Only maintainers merge a release branch, and only into main. A pull request
-  that carries such a merge passes its own check but fails on main once
-  squash-merged.
-
 ### Release checks
 
 `manage.py check` enforces the rules below. It reads the release tags and every
@@ -253,80 +234,6 @@ page.
 | `APPLE_API_KEY` | Contents of the App Store Connect API `.p8` file |
 | `APPLE_API_KEY_ID` | Key id |
 | `APPLE_API_ISSUER` | Issuer id |
-
-### Cut a release and publish the first candidate
-
-1. Choose the main commit that contains everything the release ships, and
-   confirm that main's registry lists no candidate.
-2. Create `release/<major>.<minor>` at that commit and tag `v<version>-rc1` on
-   it. Push both.
-3. Publish a GitHub release from the tag with "Set as a pre-release" ticked.
-   Tell testers that every build of the version shares one save stamp, so they
-   should all use the same build.
-4. On main, set the version to `candidate` in `data/releases.yaml`, add the next
-   minor version as `development`, and set CMake to it. A record added or
-   amended on main after the cut commit fails the check here; move it to the
-   next version or restore the cut's copy. Run
-   `python manual/tools/manage.py check`, commit, and push.
-
-To release without candidates, tag the cut `v<version>`, publish a full release,
-and in step 4 set the version to `released` with today's date. Push step 4
-right after the tag: until then, the check fails on every main commit after the
-cut.
-
-### During the candidate period
-
-- **A bug in the candidate:** fix it on the release branch, and add or amend its
-  record there as [Lifecycle records](AUTHORING.md#lifecycle-records)
-  describes. Then merge the branch into main:
-  1. Run `git fetch origin` and
-     `git merge --no-ff --no-commit origin/release/<major>.<minor>`, so that
-     fixes merged through pull requests are included and the merge waits for
-     the regenerated catalogs. Resolve source conflicts so that both behaviors
-     survive. Add a development record only if main's result differs visibly
-     from the candidate's.
-  2. Run `python manual/tools/manage.py update` to regenerate
-     `data/ini-keys.yaml`, `data/scripting.yaml` and `data/commands.yaml`. Do
-     not resolve those files by picking one side.
-  3. Run `python manual/tools/manage.py check`, commit the merge, and push.
-- **A fix that landed on main first:** cherry-pick it onto the release branch
-  and set its record's `release` to the branch's version there. When the next
-  merge into main conflicts on that record, take the branch's copy of the
-  record.
-
-### Later candidates and the final
-
-Tag the release branch tip `v<version>-rc<n>` and publish a pre-release. For the
-final:
-
-1. Tag the release branch tip `v<version>` and publish a full release. Tag the
-   tip: a record committed to the branch after the tag falls outside the
-   release, and the seal in step 2 fails.
-2. On main, merge the release branch so that the tag is merged; Git reports
-   "Already up to date" when main already contains it. Set the version to
-   `released` with today's date. Both may go in one push.
-
-After the final, the check fails on every new commit on the release branch
-until a patch version is opened there.
-
-### Patch releases
-
-1. On the release branch, set the released version to `released` with the date
-   main gave it, add the next patch version as `development`, and set CMake to
-   it. Commit this before any fix.
-2. Fix on the branch. Records target the patch version, and a fix to behavior
-   the released version shipped needs a record of its own.
-3. Merge into main. The first merge conflicts on the version lines: keep main's
-   CMake version and development version, and list the patch version as
-   `candidate`.
-4. Tag `v<patch version>` on the branch tip and publish it, then merge into
-   main and seal it as for a final.
-
-A patch release has no candidates unless you tag one; RC notes then work as
-for a minor release. Patches for a minor version end when the next minor
-version is cut, because main lists one candidate at most and the preflight
-refuses a tag once a later minor tag exists. Release an open patch version
-before cutting, or remove its candidate row while no record targets it.
 
 ### Baseline and removals
 
