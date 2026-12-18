@@ -387,10 +387,10 @@ fixed_exclusions:
       - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: KN_SHIFT_BIT }
       - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: KN_CTRL_BIT }
       - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: KN_ALT_BIT }
-      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: VK_SHIFT }
-      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: VK_CONTROL }
-      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: VK_MENU }
-      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: VK_SHIFT+VK_CONTROL+VK_MENU }
+      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: KN_LSHIFT }
+      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: KN_LCTRL }
+      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: KN_LALT }
+      - { file: code/scroll.cpp, function: Scroll_Chord_Down, expression: KN_LSHIFT+KN_LCTRL+KN_LALT }
     reason: Matches the Shift, Ctrl, and Alt bits stored on a scroll-key binding. The modifiers are not controls of their own.
   - sites:
       - { file: code/sdl/sdlinput.cpp, function: SDLInputStateClass::Key_Toggled, expression: VK_CAPITAL }
