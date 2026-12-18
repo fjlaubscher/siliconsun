@@ -102,7 +102,7 @@ if [[ "$identity" != "-" ]]; then
 	xcrun stapler validate "$app"
 fi
 
-bash "$root/.github/scripts/stage-notices.sh" "$dest"
+bash "$root/.github/scripts/stage-notices.sh" "$dest" "${binary%/bin/*}"
 rm -f "$zip_path"
 ditto -c -k "$dest" "$zip_path"
 echo "Wrote $zip_path"
