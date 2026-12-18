@@ -37,7 +37,7 @@ else()
 endif()
 
 # The version the player sees. The OpenTS project version stays the save and network stamp.
-set(SILICONSUN_VERSION "1.3.1")
+set(SILICONSUN_VERSION "1.4.0")
 
 # Lets a target's FOLDER place it in a Visual Studio solution folder. The bgfx submodule sets
 # this as well, so declare it here rather than inherit it from a vendored build.

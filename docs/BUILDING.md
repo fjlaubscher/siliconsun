@@ -317,10 +317,10 @@ target platform; see
 
 The title screen prints the siliconsun version at the bottom right, above the
 copyright line. A normal build appends the commit and the architecture, such
-as `siliconsun 1.3.1 (ab12cd3, x64)`. When tracked files differ from that
+as `siliconsun 1.4.0 (ab12cd3, x64)`. When tracked files differ from that
 commit, the line includes `, modified`. An official build configured with
 `-DOPENTS_OFFICIAL_BUILD=ON` prints the declared version alone, such as
-`siliconsun 1.3.1`. A build without Git metadata does the same.
+`siliconsun 1.4.0`. A build without Git metadata does the same.
 
 The version dialog and the crash report add `OpenTS` and `OPENTS_VERSION`.
 The debug log banner adds the OpenTS version, the architecture, and the build
