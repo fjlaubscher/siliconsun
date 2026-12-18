@@ -239,6 +239,16 @@ void Video_Frame_Size(int width, int height, int & framewidth, int & frameheight
 
 
 /// <summary>
+/// Reports whether the presenter started without a graphics API, so nothing it presents
+/// reaches the screen.
+/// </summary>
+bool Video_Renderer_Is_Null(void)
+{
+	return(_Initialized && Backend_Renderer_Is_Null());
+}
+
+
+/// <summary>
 /// Moves the game to a different render resolution.
 /// The caller replaces the surfaces afterwards; this only resizes what the frame is
 /// presented from and leaves the previous mode untouched when it fails.

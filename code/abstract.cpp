@@ -208,7 +208,6 @@ void AbstractClass::Compute_CRC(CRCEngine & crc) const
 	assert(this != NULL);
 
 	crc(ID);
-	crc(Dirty);
 }
 
 
@@ -356,6 +355,16 @@ bool AbstractClass::On_Ground(void) const
 bool AbstractClass::In_Air(void) const
 {
 	return(false);
+}
+
+
+/// <summary>
+/// Classifies this target for the projectiles that may hit it. Only map cells and objects are
+/// targets; anything else counts as land.
+/// </summary>
+TargetKindType AbstractClass::Target_Kind(void) const
+{
+	return(TARGET_KIND_LAND);
 }
 
 

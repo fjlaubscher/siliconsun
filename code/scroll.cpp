@@ -235,10 +235,9 @@ bool ScrollClass::Resolve_Point(Point2D const & point, Cell & cell, Coord & coor
 			TechnoClass * techno = Dynamic_Cast<TechnoClass *>(object);
 			if (techno != NULL) {
 
-				/*
-				**	Special case check to ignore cloaked object if not owned by the player.
-				*/
-				if (!techno->IsOwnedByPlayer && ((techno->Cloak == CLOAKED && !techno->Is_Sensed_By_Player()) || techno->TClass->IsInvisible)) {
+				// DisplayClass::Mouse_Left_Release refuses to handle clicks on VISUAL_HIDDEN technos.
+				// This is used to make cloaked allied objects unclickable in campaigns.
+				if (!techno->IsOwnedByPlayer && ((techno->Cloak == CLOAKED && (!PlayerPtr->Is_Ally(techno) || techno->Visual_Character() == VISUAL_HIDDEN) && !techno->Is_Sensed_By_Player()) || techno->TClass->IsInvisible)) {
 					object = NULL;
 				}
 			}
@@ -246,10 +245,7 @@ bool ScrollClass::Resolve_Point(Point2D const & point, Cell & cell, Coord & coor
 			if (object != NULL && object->RTTI == RTTI_BUILDING) {
 				BuildingClass * building = (BuildingClass *)object;
 
-				/*
-				**	Special case check to ignore cloaked object if not owned by the player.
-				*/
-				if (!building->IsOwnedByPlayer && ((building->TranslucencyLevel == 15 && !techno->Is_Sensed_By_Player()) || building->Class->IsInvisibleInGame)) {
+				if (!building->IsOwnedByPlayer && ((building->TranslucencyLevel == 15 && !PlayerPtr->Is_Ally(building) && !techno->Is_Sensed_By_Player()) || building->Class->IsInvisibleInGame)) {
 					object = NULL;
 				}
 			}
@@ -291,20 +287,15 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 		bool visible = true;
 		TechnoClass const * techno = Dynamic_Cast<TechnoClass const *>((AbstractClass const *)object);
 
-		/*
-		**	Special case check to ignore cloaked object if not owned by the player.
-		*/
-		if (techno != NULL && !techno->IsOwnedByPlayer && ((techno->Cloak == CLOAKED && !techno->Is_Sensed_By_Player()) || techno->TClass->IsInvisible)) {
+		// Special case check to ignore cloaked object if not owned by the player or allied with them.
+		if (techno != NULL && !techno->IsOwnedByPlayer && ((techno->Cloak == CLOAKED && !PlayerPtr->Is_Ally(techno) && !techno->Is_Sensed_By_Player()) || techno->TClass->IsInvisible)) {
 			visible = false;
 		}
 
 		if (object != NULL && object->RTTI == RTTI_BUILDING) {
 			BuildingClass * building = (BuildingClass *)object;
 
-			/*
-			**	Special case check to ignore cloaked object if not owned by the player.
-			*/
-			if (!building->IsOwnedByPlayer && (building->TranslucencyLevel == 15 && !techno->Is_Sensed_By_Player())) {
+			if (!PlayerPtr->Is_Ally(techno) && (building->TranslucencyLevel == 15 && !techno->Is_Sensed_By_Player())) {
 				visible = false;
 			}
 		}
@@ -762,7 +753,7 @@ void ScrollClass::Handle_Window_Event(WindowEvent const & event)
 	bool			shadow;						// is the cell in shadow or not
 	Point2D			point;						/// click position relative to the tactical view
 
-	bool const press = (event.Type == WINDOW_EVENT_MOUSE_DOWN && event.Clicks == 1);
+	bool const press = (event.Type == WINDOW_EVENT_MOUSE_DOWN);
 	bool const release = (event.Type == WINDOW_EVENT_MOUSE_UP);
 	// A double click on the player's own object selects every on-screen object of its type.
 	bool const dblclick = (event.Type == WINDOW_EVENT_MOUSE_DOWN && event.Clicks == 2);

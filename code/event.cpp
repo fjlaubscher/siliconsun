@@ -128,6 +128,8 @@ namespace {
 		"alliance the match does not allow",
 		"invalid grant house",
 		"control grant the match does not allow",
+		"invalid production category",
+		"building is not allowed to undeploy",
 	};
 
 	static_assert(ARRAY_SIZE(RejectReasonNames) == (int)Reason::Count);
@@ -160,6 +162,7 @@ namespace {
 			case Reason::MissionNotAllowed:
 			case Reason::AllianceNotAllowed:
 			case Reason::InvalidGrantHouse:
+			case Reason::InvalidProductionCategory:
 				return(true);
 
 			default:
@@ -230,6 +233,20 @@ namespace {
 		}
 		return(Fetch_Techno_Type(type, id) != NULL);
 	}
+
+
+	/// <summary>
+	/// Accepts a production category that exists and, when the type and heap index name an
+	/// object type, is the category that type is built in.
+	/// </summary>
+	bool Production_Category_Is_Valid(RTTIType type, int id, std::uint8_t category)
+	{
+		if (category >= Rule->ProductionCategories.Count()) {
+			return(false);
+		}
+		TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
+		return(techno == NULL || techno->Production_Queue().Category == category);
+	}
 }
 
 
@@ -277,7 +294,7 @@ void EventClass::Reset_Announcements(void)
  * HISTORY:                                                                                    *
  *   06/25/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, SpecialClass data)
+EventClass::EventClass(int index, SpecialClass data) : EventClass()
 {
 	if (index >= 0) {
 		ID = index;
@@ -309,7 +326,7 @@ EventClass::EventClass(int index, SpecialClass data)
  * HISTORY:                                                                                    *
  *   06/25/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, TargetClass target)
+EventClass::EventClass(int index, unsigned char type, TargetClass target) : EventClass()
 {
 #ifdef _DEBUG
 	DebugString("Adding event %s\n", EventNames[type]);
@@ -336,7 +353,7 @@ EventClass::EventClass(int index, unsigned char type, TargetClass target)
 /// <param name="index">The house index of the player originating this event.</param>
 /// <param name="type">The event type to construct.</param>
 /// <param name="cell">The cell that this event is to apply to.</param>
-EventClass::EventClass(int index, unsigned char type, Cell const & cell)
+EventClass::EventClass(int index, unsigned char type, Cell const & cell) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -368,7 +385,7 @@ EventClass::EventClass(int index, unsigned char type, Cell const & cell)
  * HISTORY:                                                                                    *
  *   12/27/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type)
+EventClass::EventClass(int index, unsigned char type) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -397,7 +414,7 @@ EventClass::EventClass(int index, unsigned char type)
  * HISTORY:                                                                                    *
  *   12/27/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, int val)
+EventClass::EventClass(int index, unsigned char type, int val) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 	if (index >= 0) {
@@ -433,7 +450,7 @@ EventClass::EventClass(int index, unsigned char type, int val)
  * HISTORY:                                                                                    *
  *   12/27/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, TargetClass src, TargetClass dest)
+EventClass::EventClass(int index, unsigned char type, TargetClass src, TargetClass dest) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -467,7 +484,7 @@ EventClass::EventClass(int index, unsigned char type, TargetClass src, TargetCla
  * HISTORY:                                                                                    *
  *   05/19/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, AnimType anim, HousesType owner, Coord const & coord)
+EventClass::EventClass(int index, AnimType anim, HousesType owner, Coord const & coord) : EventClass()
 {
 	DebugString("Adding event ANIMATION\n");
 
@@ -507,7 +524,7 @@ EventClass::EventClass(int index, AnimType anim, HousesType owner, Coord const &
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination)
+EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination) : EventClass()
 {
 	if (index >= 0) {
 		ID = index;
@@ -550,7 +567,7 @@ EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetCl
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination, SpeedType speed, MPHType maxspeed)
+EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination, SpeedType speed, MPHType maxspeed) : EventClass()
 {
 	DebugString("Adding event MEGAMISSION_F\n");
 
@@ -580,7 +597,7 @@ EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetCl
  *                                                                                             *
  * INPUT:   type     -- The event type of this object.                                         *
  *                                                                                             *
- *          object   -- The object type number.                                                *
+ *          queue    -- The object's kind and production category.                             *
  *                                                                                             *
  *          id       -- The object sub-type number.                                            *
  *                                                                                             *
@@ -591,15 +608,16 @@ EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetCl
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, RTTIType object, int id)
+EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue, int id) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
 	if (index >= 0) {
 		ID = index;
 		Type = type;
-		Data.Specific.Type = object;
+		Data.Specific.Type = queue.Kind;
 		Data.Specific.ID = id;
+		Data.Specific.Category = std::uint8_t(queue.Category);
 		Frame = ::Frame;
 	} else {
 		ID = -1;
@@ -612,16 +630,17 @@ EventClass::EventClass(int index, unsigned char type, RTTIType object, int id)
 /// <summary>
 /// Builds an event that abandons count items of one type, the queued copies first.
 /// </summary>
-EventClass::EventClass(int index, unsigned char type, RTTIType object, int id, int count)
+EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue, int id, int count) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
 	if (index >= 0) {
 		ID = index;
 		Type = type;
-		Data.AbandonCount.Type = object;
+		Data.AbandonCount.Type = queue.Kind;
 		Data.AbandonCount.ID = id;
 		Data.AbandonCount.Count = count;
+		Data.AbandonCount.Category = std::uint8_t(queue.Category);
 		Frame = ::Frame;
 	} else {
 		ID = -1;
@@ -639,8 +658,8 @@ EventClass::EventClass(int index, unsigned char type, RTTIType object, int id, i
  *                                                                                             *
  * INPUT:   type     -- The event type for this object.                                        *
  *                                                                                             *
- *          object   -- The object type number (actual object is probably inferred from the    *
- *                      sidebar data).                                                         *
+ *          queue    -- The object's kind and production category (actual object is            *
+ *                      probably inferred from the sidebar data).                              *
  *                                                                                             *
  *          cell     -- The cell location where this event is to occur.                        *
  *                                                                                             *
@@ -651,15 +670,16 @@ EventClass::EventClass(int index, unsigned char type, RTTIType object, int id, i
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, RTTIType object, Cell const & cell)
+EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue, Cell const & cell) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
 	if (index >= 0) {
 		ID = index;
 		Type = type;
-		Data.Place.Type = object;
+		Data.Place.Type = queue.Kind;
 		Data.Place.Where = cell;
+		Data.Place.Category = std::uint8_t(queue.Category);
 		Frame = ::Frame;
 	} else {
 		ID = -1;
@@ -687,7 +707,7 @@ EventClass::EventClass(int index, unsigned char type, RTTIType object, Cell cons
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, int id, Cell const & cell)
+EventClass::EventClass(int index, unsigned char type, int id, Cell const & cell) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -720,7 +740,7 @@ EventClass::EventClass(int index, unsigned char type, int id, Cell const & cell)
  * HISTORY:                                                                                    *
  *   11/10/1995 BRR : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, void * ptr, unsigned int size)
+EventClass::EventClass(int index, unsigned char type, void * ptr, unsigned int size) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -794,6 +814,8 @@ void EventClass::Execute(void)
 		case PROCESS_TIME:  Execute_PROCESS_TIME(); break;
 		case NETWORK_REPORT: Execute_NETWORK_REPORT(); break;
 		case GRANT_CONTROL: Execute_GRANT_CONTROL(); break;
+		case SELECTED:      Execute_SELECTED(); break;
+		case UNDEPLOY:      Execute_UNDEPLOY(); break;
 		default:            break;
 	}
 }
@@ -860,12 +882,14 @@ TechnoClass * EventClass::Subject(SubjectRule & rule) const
 		case REPAIR:
 		case PRIMARY:
 		case SELL:
+		case SELECTED:
 			rule = SubjectRule::OWNER;
 			return(Data.Target.Whom.As_Techno());
 
 		case IDLE:
 		case DEPLOY:
 		case SCATTER:
+		case UNDEPLOY:
 			rule = SubjectRule::COMMANDER;
 			return(Data.Target.Whom.As_Techno());
 
@@ -977,17 +1001,38 @@ void EventClass::Execute_SELL(void)
 	if (techno == NULL || !techno->IsActive || techno->House->HeapID != ID) {
 		return;
 	}
+
 	if (Session.Is_Network_Game()) {
-		BuildingClass const * building = techno->RTTI == RTTI_BUILDING ? (BuildingClass const *)techno : NULL;
-		// A move order to a building that packs up into a vehicle is sent as a sale.
-		bool const packs_up = building != NULL && building->Class->UndeploysInto != NULL && building->Can_Redeploy();
-		if (!techno->Can_Demolish() && !packs_up) {
+		if (!techno->Can_Demolish()) {
 			Reject(RejectReason::SaleNotAllowed, techno->RTTI);
 			return;
 		}
 	}
 	if (techno->RTTI == RTTI_BUILDING || ((techno->RTTI == RTTI_UNIT || techno->RTTI == RTTI_AIRCRAFT) && Map[techno->Center_Coord()].Cell_Building() != NULL)) {
-		techno->Sell_Back(-1);
+		techno->Sell_Back();
+	}
+}
+
+
+void EventClass::Execute_UNDEPLOY(void)
+{
+	TechnoClass * techno = Data.Target.Whom.As_Techno();
+	if (techno == NULL || !techno->IsActive || techno->RTTI != RTTI_BUILDING) {
+		return;
+	}
+
+	BuildingClass * building = techno->As_BuildingClass();
+	bool const packs_up = techno->TClass->UndeploysInto != NULL && building->Can_Redeploy();
+
+	if (Session.Is_Network_Game()) {
+		if (!packs_up) {
+			Reject(RejectReason::UndeployNotAllowed, techno->RTTI);
+			return;
+		}
+	}
+
+	if (packs_up) {
+		building->Undeploy();
 	}
 }
 
@@ -1014,6 +1059,10 @@ void EventClass::Execute_ANIMATION(void)
 		Reject(RejectReason::InvalidAnimationType, animation_type);
 		return;
 	}
+	if (animation_type == ANIM_NONE && Rule->MoveFlash == NULL) {
+		Reject(RejectReason::InvalidAnimationType, animation_type);
+		return;
+	}
 	if (owner != HOUSE_NONE && (owner < 0 || owner >= Houses.Count() || Houses[owner] == NULL)) {
 		Reject(RejectReason::InvalidAnimationOwner, owner);
 		return;
@@ -1033,21 +1082,27 @@ void EventClass::Execute_ANIMATION(void)
 	}
 	if (anim) {
 		if (owner != HOUSE_NONE && !Houses[owner]->Is_Player_Control()) {
-			anim->Make_Invisible();
+			anim->Draw.IsInvisible = true;
 		}
 	}
 }
 
 
 /// <summary>
-/// Places the object waiting in the sender's factory for the given type: a building on the
-/// given cell, or anything at its factory's exit when the cell is CELL_NONE.
+/// Places the object waiting in the sender's factory for the given production queue: a
+/// building on the given cell, or anything at its factory's exit when the cell is CELL_NONE.
 /// </summary>
 void EventClass::Execute_PLACE(void)
 {
+	if (Data.Place.Category >= Rule->ProductionCategories.Count()) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Place.Category);
+		return;
+	}
+
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.Place.Where.X, Data.Place.Where.Y);
-	FactoryClass * factory = house->Fetch_Factory(Data.Place.Type);
+	ProductionQueueType const queue(Data.Place.Type, ProdCategoryType(Data.Place.Category));
+	FactoryClass * factory = house->Production.Shared_Factory(queue);
 	TechnoClass const * object = factory != NULL && factory->Has_Completed() ? factory->Get_Object() : NULL;
 
 	// A placement the house cannot make at all passes, because placing it does nothing.
@@ -1067,7 +1122,7 @@ void EventClass::Execute_PLACE(void)
 			return;
 		}
 	}
-	house->Place_Object(Data.Place.Type, cell);
+	house->Place_Object(queue, cell);
 }
 
 
@@ -1076,6 +1131,10 @@ void EventClass::Execute_PRODUCE(void)
 	HouseClass * house = Houses[ID];
 	if (!Production_Selector_Is_Valid(Data.Specific.Type, Data.Specific.ID, false)) {
 		Reject(RejectReason::InvalidProductionSelector, Data.Specific.ID);
+		return;
+	}
+	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
 		return;
 	}
 	if (Session.Is_Network_Game() && !house->Can_Order_Production(Fetch_Techno_Type(Data.Specific.Type, Data.Specific.ID))) {
@@ -1088,7 +1147,11 @@ void EventClass::Execute_PRODUCE(void)
 
 void EventClass::Execute_SUSPEND(void)
 {
-	Houses[ID]->Suspend_Production(Data.Specific.Type);
+	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
+		return;
+	}
+	Houses[ID]->Suspend_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)));
 }
 
 
@@ -1098,7 +1161,11 @@ void EventClass::Execute_ABANDON(void)
 		Reject(RejectReason::InvalidProductionSelector, Data.Specific.ID);
 		return;
 	}
-	Houses[ID]->Abandon_Production(Data.Specific.Type, Data.Specific.ID);
+	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
+		return;
+	}
+	Houses[ID]->Abandon_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)), Data.Specific.ID);
 }
 
 
@@ -1109,12 +1176,16 @@ void EventClass::Execute_ABANDON_COUNT(void)
 		Reject(RejectReason::InvalidProductionSelector, Data.AbandonCount.ID);
 		return;
 	}
+	if (!Production_Category_Is_Valid(Data.AbandonCount.Type, Data.AbandonCount.ID, Data.AbandonCount.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.AbandonCount.Category);
+		return;
+	}
 	if (Data.AbandonCount.Count < 1 || Data.AbandonCount.Count > Rule->MaximumQueuedObjects + 1) {
 		Reject(RejectReason::InvalidAbandonCount, Data.AbandonCount.Count);
 		return;
 	}
 	for (int abandoned = 0; abandoned < Data.AbandonCount.Count; abandoned++) {
-		Houses[ID]->Abandon_Production(Data.AbandonCount.Type, Data.AbandonCount.ID);
+		Houses[ID]->Abandon_Production(ProductionQueueType(Data.AbandonCount.Type, ProdCategoryType(Data.AbandonCount.Category)), Data.AbandonCount.ID);
 	}
 }
 
@@ -1282,9 +1353,12 @@ void EventClass::Execute_IDLE(void)
 		((FootClass *)techno)->WaypointOffsetCell = Cell(0, 0);
 		((FootClass *)techno)->WaypointTargetCell = Cell(0, 0);
 	}
+	
+	techno->Assign_Archive_Target(NULL);
 	techno->Transmit_Message(RADIO_OVER_OUT);
 	techno->Assign_Destination(NULL);
 	techno->Assign_Target(NULL);
+	techno->NearbyObject = nullptr;
 	if (techno->RTTI != RTTI_AIRCRAFT) {
 		techno->Assign_Mission(MISSION_GUARD);
 		techno->Commence();
@@ -1365,9 +1439,7 @@ void EventClass::Execute_EXIT(void)
 
 void EventClass::Execute_OPTIONS(void)
 {
-	if (!Session.Play) {
-		SpecialDialog = SDLG_OPTIONS;
-	}
+	SpecialDialog = SDLG_OPTIONS;
 }
 
 
@@ -1377,7 +1449,7 @@ void EventClass::Execute_GAMESPEED(void)
 		Reject(RejectReason::InvalidGameSpeed, Data.General.Value);
 		return;
 	}
-	Options.GameSpeed = Data.General.Value;
+	Session.Options.GameSpeed = Data.General.Value;
 	Announce_Setting_Change(TXT_PLAYER_CHANGED_SPEED);
 }
 
@@ -1385,7 +1457,7 @@ void EventClass::Execute_GAMESPEED(void)
 void EventClass::Execute_RESPONSE_TIME(void)
 {
 	int const master = Session.Master_Player_ID();
-	if (!Session.Play && !NetTiming::Timing_Authority_Is_Valid(ID, master)) {
+	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
 		return;
 	}
@@ -1433,7 +1505,7 @@ void EventClass::Execute_REMOVEPLAYER(void)
 
 	// The reported player ignores a sender it is still connected to, so a forged report puts
 	// this machine out of sync instead of removing it.
-	if (!Session.Play && target == PlayerPtr && Ipx.Connection_Index(ID) != -1) {
+	if (target == PlayerPtr && Ipx.Connection_Index(ID) != -1) {
 		Reject(RejectReason::LiveRemoval, index);
 		return;
 	}
@@ -1464,7 +1536,7 @@ void EventClass::Execute_TIMING(void)
 {
 	HouseClass * house = Houses[ID];
 	int const master = Session.Master_Player_ID();
-	if (!Session.Play && !NetTiming::Timing_Authority_Is_Valid(ID, master)) {
+	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
 		return;
 	}
@@ -1546,13 +1618,11 @@ void EventClass::Execute_PROCESS_TIME(void)
 
 void EventClass::Execute_NETWORK_REPORT(void)
 {
-	// A recording started without a roster has nobody to attribute reports to.
-	if ((Session.CommProtocol != COMM_PROTOCOL_MULTI_E_COMP || Frame < 0
+	if (Session.CommProtocol != COMM_PROTOCOL_MULTI_E_COMP || Frame < 0
 		|| !Session.Record_Network_Report(ID, Data.NetworkReport.AverageProcessMilliseconds,
-			Data.NetworkReport.WorstRoundTripMilliseconds, Data.NetworkReport.StallMilliseconds, static_cast<unsigned int>(Frame)))
-		&& !Session.Play) {
+			Data.NetworkReport.WorstRoundTripMilliseconds, Data.NetworkReport.StallMilliseconds, static_cast<unsigned int>(Frame))) {
 		Reject(RejectReason::InvalidNetworkReport, Data.NetworkReport.WorstRoundTripMilliseconds);
-	} else if (!Session.Play) {
+	} else {
 		DebugString("Network report at frame %d from player %d: process %u ms, RTT %d ms, longest wait %u ms\n", Frame, ID,
 			(unsigned int)Data.NetworkReport.AverageProcessMilliseconds,
 			Data.NetworkReport.WorstRoundTripMilliseconds == NETWORK_RTT_UNAVAILABLE ? -1 : (int)Data.NetworkReport.WorstRoundTripMilliseconds,
@@ -1603,5 +1673,21 @@ void EventClass::Execute_GRANT_CONTROL(void)
 		snprintf(msg, sizeof(msg), Fetch_String(granted ? TXT_CONTROL_GRANTED : TXT_CONTROL_WITHDRAWN),
 			Session.Shown_Name(house).c_str(), Session.Shown_Name(grantee).c_str());
 		Session.Messages.Add_Message(NULL, 0, msg, house->Scheme, TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), Rule->MessageDelay * TICKS_PER_MINUTE);
+	}
+}
+
+
+/// <summary>
+/// Springs the "selected by player" event on the tag of the object the sender selected. Nothing
+/// happens when the object is gone, has no tag, or no longer belongs to the sender.
+/// </summary>
+void EventClass::Execute_SELECTED(void)
+{
+	TechnoClass * techno = Data.Target.Whom.As_Techno();
+	if (techno == NULL || !techno->IsActive || techno->Strength <= 0 || techno->House != Houses[ID]) {
+		return;
+	}
+	if (techno->Tag != NULL) {
+		techno->Tag->Spring(TEVENT_SELECTED, techno);
 	}
 }

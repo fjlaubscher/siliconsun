@@ -1,7 +1,7 @@
 ---
 format_id: powerups
 title: Crate powerups
-summary: Sets each crate result's share of the random crate draw, the animation it plays, and the number its effect uses.
+summary: Sets each crate result's share of the random crate draw, the animation it plays, whether it is allowed on water, and the number its effect uses.
 kind: record
 files:
   - RULES.INI
@@ -12,13 +12,15 @@ files:
   - MPLAYERFS.INI
   - map file
 section: Powerups
-syntax: "<crate result>=<shares>,<AnimType ID>,<data>"
+syntax: "<crate result>=<shares>,<AnimType ID>[,<water>],<data>"
 fields:
   - { position: 1, label: Shares, value: Integer weight in the crate draw, required: true }
   - { position: 2, label: Animation, value: AnimType ID played where the crate was collected, required: false, note: "`<none>` for no animation" }
-  - { position: 3, label: Data, value: Number the result's effect uses, required: false }
+  - { position: 3, label: Water or data, value: "`yes`, `no`, `true` or `false` in any case for the water field; any other text is the data", required: false, note: "Without a water field, the result is not allowed on water" }
+  - { position: 4, label: Data after a water field, value: Number the result's effect uses, required: false, note: "Read only when the third field is a water field" }
 source_files:
   - code/rules.cpp
+  - code/powerup.cpp
   - code/const.cpp
   - code/cell.cpp
 ---
@@ -34,12 +36,7 @@ Reveal=8,REVEAL
 
 Each rules file that has a `[Powerups]` section applies it in the [order the rules files are read](/formats/multiplayer-rules/#when-they-are-read). A map's section is applied after all of them, so a map can reweight the draw for games on that map.
 
-Crate settings are not reset between games. At each scenario load the rules files' `[Powerups]` sections are applied again, and any value they leave unwritten keeps what the previous game used, including a value an earlier map set. A rules file with a `[Powerups]` section writes every share, so with one present a map's shares apply only to games on that map. Two values a map sets can still carry into later games until you quit:
-
-- a result's animation, when each rules file with a `[Powerups]` section lists that result with only a share
-- a result's number, unless a rules file's entry for that result has all three fields
-
-When no rules file has a `[Powerups]` section, every value a map sets carries into later games.
+Each time a scenario loads, the crate settings first return to the values they had before the first scenario, and the `[Powerups]` sections are then applied again. A value a map sets therefore applies only to games on that map.
 
 ## Reading an entry
 
@@ -49,13 +46,26 @@ The animation field takes an AnimType ID. `<none>`, `none`, and an ID that match
 
 The data field is a decimal number. Written with a percent sign, it is divided by 100, so `50%` gives `0.5`.
 
+### The water field
+
+An entry can take the Red Alert 2 layout, with a water field between the animation and the data. The third field is the water field when it is exactly `yes`, `no`, `true` or `false`, in any case and with any spaces around it; the data then follows in the fourth field. Any other third field, including `1`, `0` and `0.5`, is the data, as in Tiberian Sun.
+
+```ini title="rules.ini"
+[Powerups]
+Armor=33,ARMOR,yes,1.5   ; allowed on water, armor factor 1.5
+Unit=40,<none>,no        ; not allowed on water
+Veteran=15,VETERAN,1     ; Tiberian Sun layout: not allowed on water, one promotion step
+```
+
+Every entry sets the water field: an entry without one makes the result not allowed on water, whatever an earlier file set. Outside a campaign, a crate collected on water gives money in place of a result that is not allowed there, as [Crates](/systems/crates/#outside-a-campaign) describes.
+
 :::caution[Leave no field empty]
 Two commas in a row count as one, so an empty field moves every later field one place to the left. In `Money=40,,500`, `500` is read as the animation ID. It matches no AnimType, so `Money` gets no animation, and its number stays unchanged.
 :::
 
 ## Crates the section leaves out
 
-A `[Powerups]` section with at least one entry resets every crate result it does not list to a share of `0` with no animation. Only the number of an omitted result keeps its current value.
+A `[Powerups]` section with at least one entry resets every crate result it does not list to a share of `0` with no animation, not allowed on water. Only the number of an omitted result keeps its current value.
 
 List every result you want to keep in each `[Powerups]` section you write. For example, a map section with two entries takes the other seventeen results out of the draw in that map's games.
 

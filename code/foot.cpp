@@ -169,7 +169,6 @@ FootClass::FootClass(HouseClass * house) :
 	IsScanLimited(false),
 	IsInitiated(false),
 	IsNewNavCom(false),
-	IsPlanningToLook(false),
 	IsDeploying(false),
 	IsFiring(false),
 	IsRotating(false),
@@ -247,7 +246,6 @@ FootClass::~FootClass(void)
 void FootClass::Debug_Dump(MonoClass * mono) const
 {
 	mono->Fill_Attrib(53, 13, 12, 1, IsInitiated ? MonoClass::INVERSE : MonoClass::NORMAL);
-	mono->Fill_Attrib(1, 18, 12, 1, IsPlanningToLook ? MonoClass::INVERSE : MonoClass::NORMAL);
 	mono->Fill_Attrib(53, 14, 12, 1, IsDeploying ? MonoClass::INVERSE : MonoClass::NORMAL);
 	mono->Fill_Attrib(53, 15, 12, 1, IsFiring ? MonoClass::INVERSE : MonoClass::NORMAL);
 	mono->Fill_Attrib(53, 16, 12, 1, IsRotating ? MonoClass::INVERSE : MonoClass::NORMAL);
@@ -432,6 +430,8 @@ bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 		MZONE_INFANTRY,
 		MZONE_INFANTRY,
 		MZONE_FLYER,
+		MZONE_WATER,
+		MZONE_WATER_BEACH,
 	};
 
 	PathStruct		* path;			// Pointer to path control structure.
@@ -1163,6 +1163,7 @@ void FootClass::Approach_Target(void)
 				if (cellptr->Is_Tile_Destroyable_Cliff()) {
 					Cell cell = Map.Closest_Passable_Cell(cellptr->CellID, Destination_Coord().As_Cell());
 					Assign_Target(&Map[cell]);
+					if (TarCom == NULL) return;
 				}
 			}
 
@@ -1483,6 +1484,9 @@ bool FootClass::Unlimbo(Coord const & coord, Dir256 dir)
 
 		double avoidance = TClass->ThreatAvoidanceCoefficient;
 		ThreatAvoidanceCoefficient = avoidance;
+		if (TClass->SensorsSight > 0) {
+			Enable_Sensors();
+		}
 		return(true);
 	}
 	return(false);
@@ -1789,17 +1793,7 @@ bool FootClass::Active_Click_With(ActionType action, Cell const & cell, bool is_
 				if (Map[coord].IsUnderBridge) {
 					coord.Z += BRIDGE_LEPTON_HEIGHT;
 				}
-				int scenid = Scen->UniqueID;
-				if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
-					Scen->UniqueID = -3;
-					((AnimTypeClass *)Rule->MoveFlash)->YSortAdjust = -5000;
-				}
-				AnimClass * moveflash = new AnimClass(Rule->MoveFlash, coord);
-				if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
-					Scen->UniqueID = scenid;
-					Anims.Delete(moveflash);
-					MoveFlashes.Add(moveflash);
-				}
+				MoveFlashClass::Create(coord);
 			}
 			// Fall into next case.
 
@@ -2006,63 +2000,10 @@ void FootClass::Per_Cell_Process(PCPType why)
 			Path[0] = FACING_NONE;
 		}
 
+		Spring_Cell_Tags();
+
 		cell = PositionCell;
 		CellClass * cellptr = &Map[cell];
-
-		/*
-		**	Trigger event associated with the player entering the cell.
-		*/
-		if (Cloak != CLOAKED) {
-			TagClass * tag = cellptr->Tag;
-			int x = cell.X;
-			int y = cell.Y;
-			if (((!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) || IsOnBridge) && tag != NULL) {
-				tag->Spring(TEVENT_PLAYER_ENTERED, this, PositionCell);
-			}
-
-			/*
-			**	Check for horizontal trigger crossing.
-			*/
-			if (cellptr->IsHorizontalLine) {
-				for (int index = 0; index < Map.MapRect.Width; index++) {
-					cellptr = &Map[Cell(index+Map.MapRect.X, y)];
-					tag = cellptr->Tag;
-					if (tag != NULL) {
-						if (tag->Is_Cross_Horizontal()) {
-							tag->Spring(TEVENT_CROSS_HORIZONTAL, this, PositionCell);
-						}
-					}
-				}
-			}
-
-			/*
-			**	Check for vertical trigger crossing.
-			*/
-			if (cellptr->IsVerticalLine) {
-				for (int index = 0; index < Map.MapRect.Height; index++) {
-					tag = Map[Cell(x, index+Map.MapRect.Y)].Tag;
-					if (tag != NULL) {
-						if (tag->Is_Cross_Vertical()) {
-							tag->Spring(TEVENT_CROSS_VERTICAL, this, PositionCell);
-						}
-					}
-				}
-			}
-
-			/*
-			**	Check for zone entry trigger events.
-			*/
-			for (MapTriggerID = 0; MapTriggerID < MapTags.Count(); MapTriggerID++) {
-				tag = MapTags[MapTriggerID];
-				if (tag != NULL) {
-					if (tag->Is_Enters_Zone()) {
-						if (Map.Is_Same_Cell_Zone(tag->Get_Position(), Destination_Coord().As_Cell(), TClass->MZone, Map[tag->Get_Position()].IsUnderBridge, Is_Moving_Onto_Bridge())) {
-							tag->Spring(TEVENT_ENTERS_ZONE, this, Destination_Coord().As_Cell());
-						}
-					}
-				}
-			}
-		}
 
 		BuildingClass * building = cellptr->Cell_Building();
 		if (building != NULL) {
@@ -2863,34 +2804,19 @@ bool FootClass::Can_Demolish(void) const
 }
 
 
-/***********************************************************************************************
- * FootClass::Sell_Back -- Causes this object to be sold back.                                 *
- *                                                                                             *
- *    When an object is sold back, a certain amount of money is refunded to the owner and then *
- *    the object is removed from the game system.                                              *
- *                                                                                             *
- * INPUT:   control  -- The action to perform. The only supported action is "1", which means   *
- *                      to sell back.                                                          *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   08/13/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
-void FootClass::Sell_Back(int control)
+/// <summary>
+/// Refunds the owner and removes this object from play.
+/// </summary>
+void FootClass::Sell_Back()
 {
-	if (control != 0) {
-		if (House->Is_Player_Control()) {
-			Speak(VOX_UNIT_SOLD);
-			Sound_Effect(Rule->SellSound);
-		}
-		House->Refund_Money(Refund_Amount());
-		Stun();
-		Limbo();
-		Delete_Me();
+	if (House->Is_Player_Control()) {
+		Speak(VOX_UNIT_SOLD);
+		Sound_Effect(Rule->SellSound);
 	}
+	House->Refund_Money(Refund_Amount(), INCOME_SOLD_UNIT);
+	Stun();
+	Limbo();
+	Delete_Me();
 }
 
 
@@ -3543,7 +3469,6 @@ void FootClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsScanLimited);
 	stream.Serialize(IsInitiated);
 	stream.Serialize(IsNewNavCom);
-	stream.Serialize(IsPlanningToLook);
 	stream.Serialize(IsDeploying);
 	stream.Serialize(IsFiring);
 	stream.Serialize(IsRotating);
@@ -3571,6 +3496,23 @@ LayerType FootClass::In_Which_Layer(void) const
 }
 
 
+bool FootClass::Can_Sense(void) const
+{
+	return(BASECLASS::Can_Sense() && CurrentTube == TUBE_NONE && In_Which_Layer() != LAYER_UNDERGROUND);
+}
+
+
+void FootClass::Set_Tube(int tube)
+{
+	CurrentTube = tube;
+	if (tube == TUBE_NONE) {
+		Enable_Sensors();
+	} else {
+		Disable_Sensors();
+	}
+}
+
+
 /// <summary>
 /// Sets this object's location on the map.
 /// This routine will lift the object off the map before moving it and set it back down
@@ -3578,6 +3520,7 @@ LayerType FootClass::In_Which_Layer(void) const
 /// </summary>
 void FootClass::Set_Coord(Coord const & coord)
 {
+	Cell const previous = IsSensing ? PositionCell : CELL_NONE;
 	if (IsDown) {
 		Mark(MARK_UP);
 		BASECLASS::Set_Coord(coord);
@@ -3585,6 +3528,7 @@ void FootClass::Set_Coord(Coord const & coord)
 	} else {
 		BASECLASS::Set_Coord(coord);
 	}
+	if (IsSensing) Move_Sensors(previous);
 }
 
 
@@ -3661,23 +3605,38 @@ void FootClass::Compute_CRC(CRCEngine & crc) const
 	BASECLASS::Compute_CRC(crc);
 	crc(ThreatAvoidanceCoefficient);
 	crc(LastPathingCell.Length());
+	crc(LastAdjacencyCell.X);
+	crc(LastAdjacencyCell.Y);
 	crc(LastTubeCoord.Length());
 	crc(Speed);
 	crc(SpeedBias);
+	crc(RouteQueue.Count());
+	for (int i = 0; i < RouteQueue.Count(); i++) {
+		if (RouteQueue[i] != NULL) crc(RouteQueue[i]->Fetch_ID());
+	}
 	if (NavCom != NULL) crc(NavCom->Fetch_ID());
 	if (SuspendedNavCom != NULL) crc(SuspendedNavCom->Fetch_ID());
+	crc(NavQueue.Count());
+	for (int i = 0; i < NavQueue.Count(); i++) {
+		if (NavQueue[i] != NULL) crc(NavQueue[i]->Fetch_ID());
+	}
 	if (Team != NULL) crc(Team->Fetch_ID());
 	if (Member != NULL) crc(Member->Fetch_ID());
+	if (PatrolCell != NULL) crc(PatrolCell->Fetch_ID());
+	for (int i = 0; i < CONQUER_PATH_MAX; i++) {
+		crc((int)Path[i]);
+	}
 	crc((int)PathDelay);
 	crc(TryTryAgain);
 	crc((int)BaseAttackTimer);
+	crc((int)BlockagePathDelay);
 	crc(HeadToCoord.Length());
 	crc(CurrentTube);
 	crc(CurrentTubeDir);
+	crc(IsToScatter);
 	crc(IsScanLimited);
 	crc(IsInitiated);
 	crc(IsNewNavCom);
-	crc(IsPlanningToLook);
 	crc(IsDeploying);
 	crc(IsFiring);
 	crc(IsRotating);
@@ -3686,6 +3645,10 @@ void FootClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsScattering);
 	crc(IsIdle);
 	crc(IonBlastYDrawOffset);
+	crc(IsCrushing);
+	crc(IsOccupyingCell);
+	crc(IsToPathAroundBlockage);
+	crc(IsDroppedFromTeam);
 }
 
 
@@ -4791,4 +4754,63 @@ bool FootClass::On_Ground(void) const
 	ClassID const clsid = Locomotion_Class_ID(Locomotion.get());
 
 	return(IsDown && clsid == ClassID_HoverLocomotion);
+}
+
+
+void FootClass::Spring_Cell_Tags(void)
+{
+	if (Cloak == CLOAKED && Rule->IsCellTagsIgnoreStealth) {
+		return;
+	}
+
+	CellClass * cellptr = &Map[PositionCell];
+	TagClass * tag = cellptr->Tag;
+	int x = PositionCell.X;
+	int y = PositionCell.Y;
+
+	if (((!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) || IsOnBridge) && tag != NULL) {
+		tag->Spring(TEVENT_PLAYER_ENTERED, this, PositionCell);
+	}
+
+	/*
+	 **	Check for horizontal trigger crossing.
+	 */
+	if (cellptr->IsHorizontalLine) {
+		for (int index = 0; index < Map.MapRect.Width; index++) {
+			tag = Map[Cell(index + Map.MapRect.X, y)].Tag;
+			if (tag != NULL) {
+				if (tag->Is_Cross_Horizontal()) {
+					tag->Spring(TEVENT_CROSS_HORIZONTAL, this, PositionCell);
+				}
+			}
+		}
+	}
+
+	/*
+	 **	Check for vertical trigger crossing.
+	 */
+	if (cellptr->IsVerticalLine) {
+		for (int index = 0; index < Map.MapRect.Height; index++) {
+			tag = Map[Cell(x, index + Map.MapRect.Y)].Tag;
+			if (tag != NULL) {
+				if (tag->Is_Cross_Vertical()) {
+					tag->Spring(TEVENT_CROSS_VERTICAL, this, PositionCell);
+				}
+			}
+		}
+	}
+
+	/*
+	 **	Check for zone entry trigger events.
+	 */
+	for (MapTriggerID = 0; MapTriggerID < MapTags.Count(); MapTriggerID++) {
+		tag = MapTags[MapTriggerID];
+		if (tag != NULL) {
+			if (tag->Is_Enters_Zone()) {
+				if (Map.Is_Same_Cell_Zone(tag->Get_Position(), Destination_Coord().As_Cell(), TClass->MZone, Map[tag->Get_Position()].IsUnderBridge, Is_Moving_Onto_Bridge())) {
+					tag->Spring(TEVENT_ENTERS_ZONE, this, Destination_Coord().As_Cell());
+				}
+			}
+		}
+	}
 }

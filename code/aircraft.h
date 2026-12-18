@@ -113,6 +113,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual DirType Fire_Direction(void) const override;
 		virtual bool Can_Player_Fire(void) const override;
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which) const override;
+		virtual int Weapon_Slot_Count(void) const override;
 		virtual bool Should_Delete_Off_Map(void) override;
 
 		/*
@@ -129,7 +130,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		**	Display and rendering support functionality. Supports imagery and how
 		**	object interacts with the map and thus indirectly controls rendering.
 		*/
-		virtual void Look(bool incremental=false, bool=false) override;
+		virtual void Look(bool dont_map=false) override;
 		void Draw_Rotors(Point2D const & xy, Rect const & cliprect) const;
 		virtual int Exit_Object(TechnoClass *) override;
 		virtual void Draw_It(Point2D const & point, Rect const & cliprect) const override;
@@ -187,12 +188,6 @@ class AircraftClass : public FootClass, public IFlyControl
 		**	passenger carrier must still be known.
 		*/
 		bool Passenger;
-
-		/// Unused
-		bool IsKamikaze;
-
-		/// Unused
-		bool field_35B;
 
 		/*
 		 * If this aircraft is committed to a strafing run, then this flag will be true. It

@@ -58,6 +58,7 @@ class OptionsClass {
 		int Normalize_Delay(int delay) const;
 		int Normalize_Volume(int volume) const;
 		int Get_Scroll_Method(void) const;
+		void Set_Game_Speed(int speed);		
 
 		void Hotkey_Dialog(void);
 
@@ -69,10 +70,8 @@ class OptionsClass {
 
 		void Set(void);
 
-		/*
-		**	This is actually the delay between game frames expressed as 1/60 of
-		**	a second. The default value is 4 (1/15 second).
-		*/
+		// The player's speed setting from the settings file; the running game plays at
+		// Session.Options.GameSpeed instead.
 		int GameSpeed;
 
 		/*

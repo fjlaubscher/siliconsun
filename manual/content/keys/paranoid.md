@@ -16,6 +16,6 @@ The two events are:
 - A human house forms an alliance with any house that is not [`MultiplayPassive=yes`](/keys/multiplaypassive/), a computer house included. Alliances made while the scenario is being set up, such as those a map or launch file declares, do not count.
 - A computer house is defeated while its [`IQ`](/keys/iq/) equals [`MaxIQLevels`](/keys/maxiqlevels/). Every computer player in a skirmish or multiplayer game has that IQ.
 
-With `Paranoid=no`, neither event makes the computer houses band together, and nothing else does during a played match. Playing back a recording is the one exception. When a recorded player leaves the game, the playback hands that house to the computer and makes the computer houses band together at once, whatever this switch says. A computer house that started allied with a human house still in the game is still left out.
+With `Paranoid=no`, neither event makes the computer houses band together, and nothing else does.
 
 A skirmish started from the menu uses the Paranoid box in its Options dialog instead of this key. The box opens cleared. With [`PersistSkirmishSettings`](/keys/persistskirmishsettings/) on, the choice is kept in the `[Skirmish]` section of `SUN.INI`. A match a [launch file](/formats/spawn-ini/#the-options-every-house-plays-under) starts uses that file's `Paranoid=` instead, and an omitted key means no. A campaign, and a network game started from the menu, keep this key.

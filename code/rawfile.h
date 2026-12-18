@@ -92,9 +92,10 @@ class RawFileClass : public FileClass
 		virtual int Write(void const *buffer, int size) override;
 		virtual void Close(void) override;
 		virtual unsigned int Get_Date_Time(void) override;
-		virtual bool Set_Date_Time(unsigned int datetime);
+		virtual bool Set_Date_Time(unsigned int datetime) override;
 		virtual void Error(int error, int canretry = false, char const * filename=NULL) override;
 		void Bias(int start, int length=-1);
+		virtual bool Flush(void) override;
 		FILE *Get_File_Handle(void) { return(Handle); };
 
 		/*

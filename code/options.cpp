@@ -120,7 +120,7 @@ OptionsClass::OptionsClass(void) :
 	BitmapSystemFont(true),
 	AutoScroll(true),
 	IsScoreRepeat(false),
-	IsScoreShuffle(false),
+	IsScoreShuffle(true),
 	IsSidebarOnRight(true),
 	SidebarCameoText(true),
 	SidebarSorting(true),
@@ -654,9 +654,9 @@ int OptionsClass::Normalize_Delay(int delay) const
 	};
 	if (delay) {
 		if (delay < 5) {
-			delay = _adjust[delay-1][GameSpeed];
+			delay = _adjust[delay-1][Session.Options.GameSpeed];
 		} else {
-			delay = ((delay * (MAX_SPEED_SETTING + 1)) / (GameSpeed+1));
+			delay = ((delay * (MAX_SPEED_SETTING + 1)) / (Session.Options.GameSpeed+1));
 		}
 	}
 	return(delay);
@@ -701,4 +701,28 @@ void OptionsClass::Hotkey_Dialog(void)
 int OptionsClass::Get_Scroll_Method(void) const
 {
 	return(ScrollMethod);
+}
+
+
+/// <summary>
+/// Sets the player's speed setting outside a scenario, or queues a game speed order during
+/// one. In a game played alone it also updates the setting. A speed outside 0 to 6 is clamped.
+/// </summary>
+void OptionsClass::Set_Game_Speed(int speed)
+{
+	speed = std::clamp(speed, 0, MAX_SPEED_SETTING - 1);
+	bool is_in_scenario = GameActive && ScenarioActive && PlayerPtr != NULL;
+
+	if (!is_in_scenario) {
+		GameSpeed = speed;
+		return;
+	}
+
+	if (Session.Pending_Game_Speed() == speed) return;
+
+	if (!Session.Is_Network_Game()) {
+		GameSpeed = speed;
+	}
+
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, speed));
 }

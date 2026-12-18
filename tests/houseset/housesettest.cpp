@@ -157,6 +157,32 @@ TEST_CASE_FIXTURE(HouseFixture, "a house array holds a value for each house, bey
 }
 
 
+TEST_CASE_FIXTURE(HouseFixture, "overlapping sensor counts survive a save and a change of owner")
+{
+	HouseArray<std::uint16_t> sensors;
+	++sensors[&House[1]];
+	++sensors[&House[1]];
+	++sensors[&House[63]];
+
+	ByteStream out(true);
+	sensors.Serialize(out);
+	ByteStream in(false);
+	in.Bytes = out.Bytes;
+	HouseArray<std::uint16_t> restored;
+	restored.Serialize(in);
+
+	--restored[&House[1]];
+	++restored[&House[63]];
+	CHECK(restored[&House[1]] == 1);
+	CHECK(restored[&House[63]] == 2);
+
+	--restored[&House[63]];
+	--restored[&House[1]];
+	CHECK(restored[&House[1]] == 0);
+	CHECK(restored[&House[63]] == 1);
+}
+
+
 TEST_CASE_FIXTURE(HouseFixture, "a house set and array come back from a save, reading exactly what it wrote")
 {
 	HouseSet set;
@@ -208,6 +234,28 @@ TEST_CASE_FIXTURE(HouseFixture, "a house set feeds the checksum both halves, apa
 	REQUIRE_MESSAGE(a.Values.size() == 2, "a set feeds the checksum both halves");
 	CHECK_MESSAGE(b.Values.size() == 2, "a set feeds the checksum both halves");
 	CHECK_MESSAGE(a.Values != b.Values, "houses either side of the thirty-second reach the checksum apart");
+}
+
+
+TEST_CASE_FIXTURE(HouseFixture, "a house array adds each house that has a value to the checksum, with its slot")
+{
+	HouseArray<std::uint16_t> counts;
+	CRCRecorder empty;
+	counts.Compute_CRC(empty);
+	CHECK_MESSAGE(empty.Values.empty(), "an array with no values adds nothing");
+
+	counts[&House[2]] = 1;
+	counts[&House[40]] = 300;
+	CRCRecorder filled;
+	counts.Compute_CRC(filled);
+	CHECK_MESSAGE(filled.Values == std::vector<int>({2, 1, 40, 300}), "each value goes in after its slot, in slot order");
+
+	HouseArray<std::uint16_t> moved;
+	moved[&House[3]] = 1;
+	moved[&House[40]] = 300;
+	CRCRecorder other;
+	moved.Compute_CRC(other);
+	CHECK_MESSAGE(other.Values != filled.Values, "the same value under another house reaches the checksum apart");
 }
 
 

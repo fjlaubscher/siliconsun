@@ -1524,7 +1524,8 @@ Cell DisplayClass::Calculated_Cell(SourceType dir, Cell const & waypoint, Cell c
 			for (x = 0; x < LocalRect.Width; x++) {
 				for (y = 0; y < 15; y++) {
 					Cell newcell(LocalRect_To_Cell_Point(Point2D(x, y + 2 * LocalRect.Height)));
-					if (!In_Local_Radar(newcell, true) && Good_Reinforcement_Cell(newcell, trycell, loco, zone, mzone)) {
+					Cell incell(LocalRect_To_Cell_Point(Point2D(x, y + 2 * LocalRect.Height + modifier)));
+					if (!In_Local_Radar(newcell, true) && Good_Reinforcement_Cell(newcell, incell, loco, zone, mzone)) {
 						cells.Add(newcell);
 						break;
 					}
@@ -1533,7 +1534,9 @@ Cell DisplayClass::Calculated_Cell(SourceType dir, Cell const & waypoint, Cell c
 			index = cells.Count();
 
 			if (trycell == CELL_NONE) {
-				punt = cells[Random_Pick(0, index)];
+				if (index > 0) {
+					punt = cells[Random_Pick(0, index - 1)];
+				}
 			} else {
 				int dist = -1;
 				Cell best = CELL_NONE;
@@ -2016,7 +2019,7 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 				break;
 
 			case ACTION_ATTACK:
-				if (target != NULL && CurrentObject.Count() == 1 && CurrentObject[0]->Is_Techno() && ((TechnoClass *)CurrentObject[0])->In_Range(target, 0)) {
+				if (target != NULL && CurrentObject.Count() == 1 && CurrentObject[0]->Is_Techno() && ((TechnoClass *)CurrentObject[0])->In_Range(target)) {
 					Set_Default_Mouse(MOUSE_STAY_ATTACK, wsmall);
 					break;
 				}
@@ -2181,7 +2184,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 		**	Try to place the pending object onto the map.
 		*/
 		if (ProximityCheck && ShroudCheck) {
-			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PLACE, PendingObjectPtr->RTTI, cell + ZoneOffset));
+			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PLACE, PendingObject->Production_Queue(), cell + ZoneOffset));
 		} else {
 			Speak(VOX_DEPLOY);
 		}
@@ -2224,13 +2227,10 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 			**	Selection of other object action.
 			*/
 			if ((action == ACTION_SELECT && object != NULL) || (action == ACTION_NONE && object && object->Class_Of()->IsSelectable && !object->IsSelected)) {
-				BuildingClass *building = (BuildingClass *)object;
-				if (building->RTTI != RTTI_BUILDING || building->House->Is_Player_Control() || building->TranslucencyLevel != 15 || building->Is_Sensed_By_Player()) {
-					Unselect_All();
-					object->Select();
-					Set_Default_Mouse(MOUSE_NORMAL, wsmall);
-					TechnoClass::Reset_Action_Line_Timer();
-				}
+				Unselect_All();
+				object->Select();
+				Set_Default_Mouse(MOUSE_NORMAL, wsmall);
+				TechnoClass::Reset_Action_Line_Timer();
 			}
 
 			/*
@@ -3066,11 +3066,7 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	*/
 	int uniqueid = Scen->UniqueID;
 	TerrainTypeClass::Init(Scen->Theater);
-	if (Scen->Theater != LastTheater) {
-		IsometricTileTypeClass::Read_Control_File(Scen->Theater, true);
-	} else {
-		IsometricTileTypeClass::Clear_Use_Counts();
-	}
+	IsometricTileTypeClass::Read_Control_File(Scen->Theater, true);
 	Scen->UniqueID = uniqueid + 10000;
 	OverlayTypeClass::Init(Scen->Theater);
 	UnitTypeClass::Init(Scen->Theater);
@@ -3510,14 +3506,14 @@ void DisplayClass::All_To_Look(bool units_only, bool is_fog, HouseClass const * 
 			// A campaign keeps the original sweep, which leaves an ally's vehicles and infantry out;
 			// elsewhere every object looks for its own house.
 			if (Session.Type != GAME_NORMAL) {
-				tech->Look(false, is_fog);
+				tech->Look(is_fog);
 			} else if (tech->House->Is_Player_Control()) {
 				if (tech->DiscoveredBy[PlayerPtr]) {
-					tech->Look(false, is_fog);
+					tech->Look(is_fog);
 				}
 			} else {
 				if (tech->RTTI == RTTI_BUILDING && Rule->IsAllyReveal && tech->House->Is_Ally(PlayerPtr)) {
-					tech->Look(is_fog, false);
+					tech->Look(false);
 				}
 			}
 		}
