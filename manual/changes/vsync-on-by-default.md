@@ -1,7 +1,7 @@
 ---
 title: Wait for the display's refresh by default
 category: performance
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: key
   id: VSync

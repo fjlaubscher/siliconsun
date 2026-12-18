@@ -1,7 +1,7 @@
 ---
 title: Setup screen for the freeware game data
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: command
   id: launch:data-directory

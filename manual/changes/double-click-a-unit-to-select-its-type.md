@@ -1,7 +1,7 @@
 ---
 title: Double-click a unit to select its type
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: command
   id: SelectType

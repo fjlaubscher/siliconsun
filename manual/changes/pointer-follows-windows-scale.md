@@ -1,7 +1,7 @@
 ---
 title: Enlarge the pointer with the Windows display scale
 category: fix
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: key
   id: CursorScale

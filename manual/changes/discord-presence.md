@@ -1,7 +1,7 @@
 ---
 title: Show the game on Discord
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: key
   id: DiscordPresence

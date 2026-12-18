@@ -1,7 +1,7 @@
 ---
 title: Offer scaled sizes in the display options
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets: []
 credit:
 - fjlaubscher

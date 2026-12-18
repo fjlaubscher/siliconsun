@@ -1,7 +1,7 @@
 ---
 title: Filter the map chooser list
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: system
   id: ui-files

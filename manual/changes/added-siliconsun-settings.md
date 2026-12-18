@@ -1,7 +1,7 @@
 ---
 title: Turn siliconsun behavior off from SUN.INI
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: key
   id: DoubleClickSelectType

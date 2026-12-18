@@ -1,7 +1,7 @@
 ---
 title: Configure each AI opponent on the skirmish screen
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: system
   id: ui-files

@@ -1,7 +1,7 @@
 ---
 title: Choose the first-run resolution from the display
 category: feature
-release: 0.2.0
+release: 0.3.0
 breaking: false
 targets:
 - type: key

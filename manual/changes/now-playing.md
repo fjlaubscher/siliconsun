@@ -1,7 +1,7 @@
 ---
 title: Name the track that is playing
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: key
   id: NowPlaying

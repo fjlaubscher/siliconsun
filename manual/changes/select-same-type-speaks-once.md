@@ -1,7 +1,7 @@
 ---
 title: Select Same Type speaks once for each type
 category: fix
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: command
   id: SelectType

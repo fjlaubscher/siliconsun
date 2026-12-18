@@ -1,7 +1,7 @@
 ---
 title: macOS application bundle uses home-directory data and saves
 category: feature
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: command
   id: launch:data-directory
