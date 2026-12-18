@@ -116,6 +116,7 @@ An option is a key with a number or a flag. A key that does not apply to the kin
 | `HarvesterTruce` | flag | skirmish, other machines | | no |
 | `MCVRedeploy` | flag | skirmish, other machines | | yes |
 | `MultiEngineer` | flag | skirmish, other machines | | no |
+| `Paranoid` | flag | skirmish, other machines | | no |
 | `PlayMovies` | flag | skirmish, other machines | | no |
 | `ScrapMetal` | flag | skirmish, other machines | | no |
 | `SharedControl` | flag | skirmish, other machines | | no |
